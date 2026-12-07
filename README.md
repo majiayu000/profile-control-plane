@@ -339,7 +339,16 @@ The default Control Plane hero is shown at the top of this README.
 
 ## Quick start
 
-The package is currently distributed from GitHub. Build and link the CLI locally:
+Install the CLI from npm (Node.js 20 or later):
+
+```bash
+npm install -g profile-control-plane
+profilectl --version
+```
+
+Or run it once without a global install: `npx profile-control-plane init YOUR_GITHUB_USERNAME`.
+
+To work from a checkout instead, build and link the CLI locally:
 
 ```bash
 git clone https://github.com/majiayu000/profile-control-plane.git
