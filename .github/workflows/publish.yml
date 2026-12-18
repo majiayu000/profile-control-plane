@@ -1,0 +1,61 @@
+name: publish
+
+# Publishes to npm when a version tag is pushed (for example v0.1.1).
+# Uses npm trusted publishing (OIDC): no NPM_TOKEN secret. Configure the trusted
+# publisher on npmjs.com (package settings -> Trusted publisher -> GitHub Actions,
+# repository majiayu000/profile-control-plane, workflow publish.yml) after the
+# first manual publish.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+      - name: Set up Node.js
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Require the tag to match package.json
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "$RELEASE_TAG" != "v$version" ]; then
+            echo "::error::Tag $RELEASE_TAG does not match package.json version $version"
+            exit 1
+          fi
+      - name: Skip a version that is already on npm
+        id: registry
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if npm view "profile-control-plane@$version" version >/dev/null 2>&1; then
+            echo "::notice::profile-control-plane@$version is already on npm; nothing to publish."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Use an npm that supports trusted publishing
+        if: steps.registry.outputs.published != 'true'
+        run: npm install -g npm@^11.5.1
+      - if: steps.registry.outputs.published != 'true'
+        run: npm ci
+      - if: steps.registry.outputs.published != 'true'
+        run: npm audit --omit=dev --audit-level=high
+      # prepublishOnly runs `npm run check` (format, typecheck, coverage, build).
+      - if: steps.registry.outputs.published != 'true'
+        run: npm publish --provenance --access public
