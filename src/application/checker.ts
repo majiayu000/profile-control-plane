@@ -9,8 +9,8 @@ export interface CheckResult {
 }
 
 function assertCompiledFiles(profile: CompiledProfile): void {
-  const paths = profile.files.map((file) => file.path);
-  if (new Set(paths).size !== paths.length) {
+  const paths = new Set(profile.files.map((file) => file.path));
+  if (paths.size !== profile.files.length) {
     throw new ProfileError(
       "OUTPUT_INVALID",
       "compiled profile contains duplicate file paths",
@@ -28,10 +28,17 @@ function assertCompiledFiles(profile: CompiledProfile): void {
     "closed-loop-dark.svg",
     "closed-loop-light.svg",
   ]) {
-    if (!readme.content.includes(`assets/${expected}`)) {
+    const path = `assets/${expected}`;
+    if (!readme.content.includes(path)) {
       throw new ProfileError(
         "OUTPUT_INVALID",
-        `README.md does not reference assets/${expected}`,
+        `README.md does not reference ${path}`,
+      );
+    }
+    if (!paths.has(path)) {
+      throw new ProfileError(
+        "OUTPUT_INVALID",
+        `compiled profile is missing ${path}`,
       );
     }
   }
