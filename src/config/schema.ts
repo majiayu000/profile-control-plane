@@ -25,10 +25,11 @@ async function getValidator(): Promise<ValidateFunction> {
 }
 
 function freezeDeep<T>(value: T): T {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+  if (value !== null && typeof value === "object") {
     for (const child of Object.values(value as Record<string, unknown>))
       freezeDeep(child);
-    Object.freeze(value);
+    // Freezing an object is shallow; its children may still be mutable.
+    if (!Object.isFrozen(value)) Object.freeze(value);
   }
   return value;
 }

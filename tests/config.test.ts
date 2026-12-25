@@ -18,6 +18,39 @@ describe("profile schema", () => {
     expect(Object.isFrozen(config.layers)).toBe(true);
   });
 
+  it.each(["root", "layers", "group", "projects"] as const)(
+    "deeply freezes mutable descendants of a frozen %s",
+    async (level) => {
+      const input = structuredClone(validConfig);
+      switch (level) {
+        case "root":
+          Object.freeze(input);
+          break;
+        case "layers":
+          Object.freeze(input.layers);
+          break;
+        case "group":
+          Object.freeze(input.module_groups[0]!);
+          break;
+        case "projects":
+          Object.freeze(input.module_groups[0]!.projects);
+          break;
+      }
+      const config = await assertProfileConfig(input);
+      expect(config).toBe(input);
+      expect(config).toEqual(validConfig);
+
+      function assertFrozen(value: unknown): void {
+        if (value !== null && typeof value === "object") {
+          expect(Object.isFrozen(value)).toBe(true);
+          for (const child of Object.values(value)) assertFrozen(child);
+        }
+      }
+      assertFrozen(config);
+      expect(await assertProfileConfig(config)).toBe(config);
+    },
+  );
+
   it("rejects unknown fields and malformed values", async () => {
     await expect(
       assertProfileConfig({ ...validConfig, surprise: true }),
