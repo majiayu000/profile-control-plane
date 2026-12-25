@@ -90,6 +90,46 @@ describe("compiled profile checker", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it.each(
+    THEME_PRESETS.flatMap((preset) =>
+      [
+        "assets/hero-dark.svg",
+        "assets/hero-light.svg",
+        "assets/closed-loop-dark.svg",
+        "assets/closed-loop-light.svg",
+      ].map((path) => ({ preset, path })),
+    ),
+  )(
+    "rejects absent $path in $preset despite README reference",
+    async ({ preset, path }) => {
+      const config = {
+        ...validConfig,
+        theme: { ...validConfig.theme, preset },
+      };
+      const compiled = compileProfile(config);
+      await expect(checkCompiledProfile(config, compiled)).resolves.toEqual({
+        fileCount: 5,
+        onlineUrlCount: 0,
+      });
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response("", { status: 200 }));
+      const missing = {
+        files: [
+          ...compiled.files.filter((file) => file.path !== path),
+          { path: "other/" + path, content: "unrelated asset" },
+        ],
+      };
+      await expect(
+        checkCompiledProfile(config, missing, { online: true, fetchImpl }),
+      ).rejects.toMatchObject({
+        code: "OUTPUT_INVALID",
+        message: `compiled profile is missing ${path}`,
+      });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    },
+  );
+
   it("aborts online checks that exceed the request timeout", async () => {
     const fetchImpl = vi.fn<typeof fetch>((_input, init) => {
       return new Promise<Response>((_resolve, reject) => {
