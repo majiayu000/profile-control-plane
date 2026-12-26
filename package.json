@@ -1,6 +1,6 @@
 {
   "name": "profile-control-plane",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Compile a GitHub identity into an animated, dark/light, self-hosted profile README.",
   "type": "module",
   "bin": {
@@ -31,6 +31,9 @@
     "check": "npm run format:check && npm run typecheck && npm run test:coverage && npm run build",
     "prepare": "npm run build",
     "prepublishOnly": "npm run check"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "engines": {
     "node": ">=20.0.0"
