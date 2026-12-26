@@ -38,7 +38,8 @@ rendering after the user has reviewed the semantic positioning.
      `profile.yaml`.
    - Search for existing profile generators, workflows, and generated assets before adding new ones.
    - Preserve existing user content until the replacement has been reviewed.
-   - Locate `profilectl`; in this repository run `npm ci && npm run build`, then use `node dist/cli.js`.
+   - Locate `profilectl`. If it is not on `PATH`, use `npx profile-control-plane`; inside this repository,
+     run `npm ci && npm run build`, then use `node dist/cli.js`.
 
 2. Import factual metadata.
    - Run `profilectl init USERNAME --output profile.yaml` in a separate working directory.
